@@ -4,6 +4,8 @@ Programmbibliotheken, die ClassPuls selbst ausliefert (keine fremden Server beim
                         Quelle: https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js
 - supabase-2.119.0.js   @supabase/supabase-js 2.119.0 (UMD), MIT-Lizenz
                         Quelle: https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js
+- pdf-3.11.174.min.js, pdf.worker-3.11.174.min.js   PDF.js 3.11.174 (Mozilla), Apache-Lizenz 2.0
+                        Quelle: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ (Prüfsummen verglichen)
 
 Aktualisieren: neue Datei mit neuer Versionsnummer im Namen ablegen, den <script>-Verweis in index.html
 und die Liste CORE in sw.js anpassen, CACHE-Version in sw.js erhöhen. Dateien nie unter gleichem Namen ersetzen –

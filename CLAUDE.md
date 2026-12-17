@@ -211,7 +211,7 @@ supabase/mails/                      ← deutsche E-Mail-Texte (Registrierung, P
 ## PDF-Element (`pdf`)
 - Dateien liegen in IndexedDB (`PDFSTORE`, DB `classpuls_files`, bis 60 MB) — NICHT in localStorage/Cloud. Auf einem
   anderen Gerät zeigt das Element „liegt nicht auf diesem Gerät" und lässt die Datei neu wählen
-- Anzeige über PDF.js 3.11.174 von cdnjs, erst bei Bedarf geladen (`loadPdfJs()`); Großansicht `openPdfFullscreen()`
+- Anzeige über PDF.js 3.11.174 aus `/vendor/` (seit 17.12.2026, kein fremder Server mehr), erst bei Bedarf geladen (`loadPdfJs()`); Großansicht `openPdfFullscreen()`
 - Das ältere Element „Dateien" kann PDFs nur bis 2 MB per iframe — für PDFs immer das PDF-Element nehmen
 
 ## KI-Assistent (Fenster `#ki-panel`, Knopf „KI" in der unteren Leiste)
@@ -324,7 +324,7 @@ Zusätzlich die Seite laden und die Konsole auf Fehler prüfen.
   Jugendschutz-Prüfung wirklich stattgefunden hat. Die Netlify-Kopien haben diese Härtung NICHT (alte Adresse)
 - **PDF.js** wird mit `isEvalSupported:false` aufgerufen (3.11.174 ist sonst angreifbar) – beim Wechsel der Version beibehalten
 - Offen aus dem Gutachten: Handy-Kopplung ohne Geräte-Bestätigung (QR gilt dauerhaft), Supabase-Regeln aller Tabellen
-  prüfen und ins Repo legen, Kostenlimit bei Google/Groq, Überwachung, PDF.js nach `vendor/`, AVV-Muster für Schulen
+  prüfen und ins Repo legen, Kostenlimit bei Google/Groq, Überwachung, AVV-Muster für Schulen
 
 ## Betrieb und Überwachung (seit 23.11.2026)
 - `.github/workflows/wache.yml`: alle 30 Minuten Startseite, Tafel, Handy-Seite, `/api` und Supabase prüfen. Die

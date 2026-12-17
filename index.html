@@ -2608,6 +2608,21 @@ async function kiGenerate(body) {
       : 'Die KI ist gerade nicht erreichbar. Bitte später nochmal versuchen.'));
 }
 
+// Geprüftes Bild zu einem Stichwort (Pixabay/Wikimedia über unseren Server): { dataUrl, credit } oder Fehler mit fertiger Meldung
+async function kiFindImage(query, type) {
+  const headers = await kiAuthHeaders();
+  if (!headers) { if (AUTH._configured) openLoginModal(); throw new Error('Bitte zuerst anmelden (kostenlos).'); }
+  let res, data = {};
+  try {
+    res = await fetch('/api/image-search', { method: 'POST', headers, body: JSON.stringify({ query, type, index: 0, inline: true }) });
+    data = await res.json().catch(() => ({}));
+  } catch (e) { throw new Error(navigator.onLine ? 'Die Bildsuche ist gerade nicht erreichbar.' : 'Keine Internetverbindung.'); }
+  if (!res.ok) throw new Error(kiLimitMessage(data.error, data.quota, 'bild') || (data.error === 'rate' ? 'Zu viele Anfragen in kurzer Zeit – bitte einen Moment warten.' : 'Die Bildsuche ist gerade nicht erreichbar.'));
+  if (data.blocked) throw new Error('Dazu zeige ich kein Bild. Versuch es mit einem anderen Begriff.');
+  if (!data.dataUrl) throw new Error('Dazu habe ich kein passendes Bild gefunden. Versuch es mit einem einfacheren Begriff.');
+  return data;
+}
+
 function checkBoardLimit() {
   if (LAUNCH_PHASE || isPro()) return true;
   if (APP.state.boards.length >= FREE_LIMITS.maxBoards) {
@@ -4342,17 +4357,17 @@ const PDFSTORE = {
   },
 };
 // PDF.js erst laden, wenn wirklich ein PDF geöffnet wird (spart ~1 MB beim Start)
-const PDFJS_BASE = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+const PDFJS_BASE = '/vendor/';   // liegt bei uns – Schulnetze sperren fremde Server oft
 let _pdfjsLoading = null;
 function loadPdfJs() {
   if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
   if (_pdfjsLoading) return _pdfjsLoading;
   _pdfjsLoading = new Promise((resolve, reject) => {
     const s = document.createElement('script');
-    s.src = PDFJS_BASE + 'pdf.min.js';
+    s.src = PDFJS_BASE + 'pdf-3.11.174.min.js';
     s.onload = () => {
       if (!window.pdfjsLib) { _pdfjsLoading = null; reject(new Error('pdfjs')); return; }
-      window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_BASE + 'pdf.worker.min.js';
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_BASE + 'pdf.worker-3.11.174.min.js';
       resolve(window.pdfjsLib);
     };
     s.onerror = () => { _pdfjsLoading = null; s.remove(); reject(new Error('offline')); };
@@ -6926,8 +6941,6 @@ const WIDGET_RENDERERS = {
   ask(w, body) {
     body.style.cssText += 'flex-direction:column;gap:7px;padding:10px;overflow:hidden;';
 
-    // Note: image generation works without login, text AI needs login
-
     // ── Chat history ──
     const history = el('div','ask-history');
     const messages = w.config.messages || [];
@@ -6937,14 +6950,15 @@ const WIDGET_RENDERERS = {
       messages.forEach(m => {
         const b = el('div','ask-bubble ' + m.role);
         if (m.type === 'image') {
+          if (!m.fileId) { b.textContent = 'Das Bild „' + (m.text || 'Bild') + '“ ist nicht mehr verfügbar. Frag einfach noch einmal danach.'; history.appendChild(b); return; }
           const img = document.createElement('img');
-          img.src = m.url;
+          localImageUrl(m.fileId).then(u => { if (u) img.src = u; else img.replaceWith(document.createTextNode('Das Bild liegt nicht auf diesem Gerät.')); });
           img.alt = m.text || 'Bild';
           img.style.cssText = 'max-width:100%;border-radius:8px;display:block;margin-top:4px;';
-          img.onerror = () => { img.replaceWith(Object.assign(document.createElement('span'), {textContent:'❌ Bild konnte nicht geladen werden'})); };
+          img.onerror = () => { img.replaceWith(Object.assign(document.createElement('span'), {textContent:'Bild konnte nicht geladen werden'})); };
           const label = document.createElement('div');
           label.style.cssText = 'font-size:11px;opacity:0.55;margin-bottom:3px;';
-          label.textContent = '🖼 ' + (m.text || 'Generiertes Bild');
+          label.textContent = m.text || 'Bild';
           b.append(label, img);
         } else {
           b.textContent = m.text;
@@ -6957,9 +6971,10 @@ const WIDGET_RENDERERS = {
 
     // ── Top row (clear button) ──
     const topRow = el('div'); topRow.style.cssText='display:flex;justify-content:flex-end;flex-shrink:0;';
-    const clearBtn = el('button','ask-clear-btn'); clearBtn.textContent='🗑 Verlauf löschen';
+    const clearBtn = el('button','ask-clear-btn'); clearBtn.textContent='Verlauf löschen';
     clearBtn.addEventListener('click', e => {
       e.stopPropagation();
+      messages.forEach(m => { if (m.fileId) PDFSTORE.del(m.fileId); });
       w.config.messages = [];
       messages.length = 0;
       renderMessages();
@@ -7029,29 +7044,27 @@ const WIDGET_RENDERERS = {
 
       try {
         if (isImageRequest(q)) {
-          // ── Image generation via Pollinations.ai (free, no key) ──
-          thinkingBubble.textContent = '🎨 Generiere Bild…';
+          // Bild aus der Bilddatenbank über unseren Server (mit Jugendschutz-Prüfung) – nie von einem fremden Dienst im Browser
+          thinkingBubble.textContent = 'Suche ein Bild …';
           const subject = extractImagePrompt(q);
-          const w_px = Math.min(800, Math.max(400, w.w * 2));
-          const h_px = Math.min(600, Math.max(300, w.h * 1.5));
-          const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(subject + ', realistic photograph, high quality, educational, clear lighting')}?width=${w_px}&height=${h_px}&nologo=true&seed=${Math.floor(Math.random()*2000000000)}`;
+          const found = await kiFindImage(subject, /^(mal|male|zeichne|draw)\b/i.test(q) ? 'illustration' : 'photo');
+          const fileId = 'img_' + uid();
+          await PDFSTORE.put(fileId, await (await fetch(found.dataUrl)).arrayBuffer());
           thinkingBubble.remove();
-          messages.push({ role:'ai', type:'image', url, text: subject });
+          messages.push({ role:'ai', type:'image', fileId, text: subject + (found.credit ? ' · Bild: ' + found.credit : '') });
         } else {
-          // ── Text answer via Supabase Edge Function ──
-          thinkingBubble.textContent = '⏳ Denke nach…';
-          if (!AUTH.user) throw new Error('Für Textfragen bitte zuerst anmelden (Konto-Icon oben rechts)');
+          thinkingBubble.textContent = 'Denke nach …';
           const data = await kiGenerate({ type:'ask', question: q });
           const answer = data?.text || '(Keine Antwort)';
           thinkingBubble.remove();
           messages.push({ role:'ai', text:answer });
         }
-        if (messages.length > 30) messages.splice(0, messages.length - 30);
+        if (messages.length > 30) messages.splice(0, messages.length - 30).forEach(m => { if (m.fileId) PDFSTORE.del(m.fileId); });
         w.config.messages = messages;
         APP.save();
         renderMessages();
       } catch(err) {
-        thinkingBubble.textContent = '❌ ' + err.message;
+        thinkingBubble.textContent = err.message;
         thinkingBubble.style.color = 'var(--w-danger)';
       } finally {
         sendBtn.disabled = false;
