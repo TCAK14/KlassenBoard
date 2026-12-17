@@ -2413,7 +2413,7 @@ const AUTH = {
     const d = row.data || {};
     if (foreign) {
       ['classpuls_classes', 'classpuls_current_class', 'classpuls_drawings'].forEach(k => localStorage.removeItem(k));
-      DRAW.boardDrawings = {};
+      DRAW.boardDrawings = {}; PDFSTORE.del(DRAW.BIG_KEY);
     }
     clearTimeout(APP.saveTimer); APP.saveTimer = null;   // ausstehendes Speichern des alten Stands verwerfen
     APP._dirtyPending = false;
@@ -3053,6 +3053,7 @@ const APP = {
       try {
         localStorage.removeItem('classpuls_drawings');
         localStorage.setItem('classpuls_v2', json);
+        setTimeout(() => DRAW._persistDrawings(), 0);   // weicht nach IndexedDB aus
         return true;
       } catch(e2) { return false; }
     }
@@ -3089,20 +3090,6 @@ const APP = {
       this.icalCache = data.icalCache || {};
       return true;
     } catch(e) { return false; }
-  },
-  exportAll() {
-    const data = {
-      version:2,
-      exported: new Date().toISOString(),
-      boards: this.state.boards,
-      icalCache: this.icalCache,
-    };
-    const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'Scolavis_' + new Date().toISOString().slice(0,10) + '.json';
-    a.click();
-    toast('✅ Exportiert');
   },
   importAll(json) {
     try {
@@ -3203,7 +3190,7 @@ function resetLocalData() {
   APP.state.activeBoardId = null;
   APP.clearUndo();
   APP.icalCache = {};
-  DRAW.boardDrawings = {};
+  DRAW.boardDrawings = {}; PDFSTORE.del(DRAW.BIG_KEY);
   const nameEl = document.getElementById('class-btn-name');
   if (nameEl) nameEl.textContent = 'Klasse wählen';
   CLASSES.renderDropdown();
@@ -3229,7 +3216,7 @@ function openResetDialog() {
         ${loggedIn ? '<li><strong style="color:#fca5a5">auch die in der Cloud gespeicherten Tafeln deines Kontos werden gelöscht</strong></li>' : ''}
       </ul>
       <p style="font-size:12.5px;color:rgba(255,255,255,0.45);line-height:1.5;margin-bottom:16px">
-        Das lässt sich nicht rückgängig machen. Wenn du etwas behalten möchtest: vorher über 💾 „Alle Tafeln exportieren".
+        Das lässt sich nicht rückgängig machen. Wenn du etwas behalten möchtest: vorher im Menü ⋯ unter „Sicherung“ alles sichern.
       </p>
       <div style="display:flex;gap:10px">
         <button class="btn-secondary" style="flex:1" data-close>Abbrechen</button>
@@ -4789,7 +4776,7 @@ async function shareBoardLink() {
     payload = window.CompressionStream ? '1' + _b64url(await _pipe(raw, new CompressionStream('deflate-raw'))) : '0' + _b64url(raw);
   } catch (e) { payload = '0' + _b64url(raw); }
   const url = location.origin + location.pathname + SHARE_PREFIX + payload;
-  if (url.length > 30000) { toast('Diese Tafel ist zu umfangreich für einen Link. Nutze stattdessen Export / Import.', 5000); return; }
+  if (url.length > 30000) { toast('Diese Tafel ist zu umfangreich für einen Link. Nutze stattdessen die Sicherung im Menü ⋯.', 5000); return; }
   const hasNames = board.widgets.some(w => ['names', 'groups', 'duties'].includes(w.type) && w.config && w.config.names);
   const { overlay } = openModal(`
     <div class="modal">
@@ -9598,31 +9585,96 @@ function openBgModal() {
 
 function openExportModal() {
   const { overlay, close } = openModal(`
-    <div class="modal">
-      <button class="modal-close" data-close>✕</button>
-      <h2>${icon('download', 22)}Export / Import / Datenschutz</h2>
-      <div style="display:flex;flex-direction:column;gap:10px">
-        <button class="btn-primary" id="exp-export">⬇ Alle Tafeln exportieren (.json)</button>
-        <div class="form-group" style="margin:0">
-          <label>Import (JSON-Datei)</label>
-          <input type="file" id="exp-file" accept=".json" style="color:#fff">
-        </div>
-        <button class="btn-secondary" id="exp-import">⬆ Importieren</button>
-        <hr style="border-color:rgba(255,255,255,0.1);margin:4px 0">
-        <button class="btn-secondary" id="exp-delete" style="color:#f87171;border-color:rgba(239,68,68,0.3)">↺ Alles zurücksetzen (wie beim ersten Start)</button>
-      </div>
+    <div class="modal" style="max-width:480px">
+      <button class="modal-close" data-close aria-label="Schließen">✕</button>
+      <h2>${icon('download', 22)}Sicherung</h2>
+      <p style="font-size:13.5px;line-height:1.55;color:rgba(255,255,255,0.75);margin:0 0 10px">Packt alles von diesem Gerät in eine Datei: alle Klassen und Tafeln, Zeichnungen, Klassenlisten, Fotos, PDFs und Videos.</p>
+      <button class="btn-primary" id="exp-export" type="button">Alles sichern</button>
+      <hr style="border-color:rgba(255,255,255,0.1);margin:18px 0 14px">
+      <p style="font-size:13.5px;line-height:1.55;color:rgba(255,255,255,0.75);margin:0 0 10px">Eine Sicherung zurückholen, auch auf einem anderen Gerät. Was dort schon gespeichert ist, wird ersetzt.</p>
+      <input type="file" id="exp-file" accept=".json,application/json" hidden>
+      <button class="btn-secondary" id="exp-import" type="button" style="width:100%">Sicherung einspielen …</button>
+      <p style="font-size:12.5px;line-height:1.5;color:rgba(255,255,255,0.55);margin:14px 0 0">Die Datei kann Namen von Kindern enthalten. Bewahre sie so auf wie eine Klassenliste.</p>
+      <hr style="border-color:rgba(255,255,255,0.1);margin:14px 0">
+      <button class="btn-secondary" id="exp-delete" type="button" style="width:100%;color:#f87171;border-color:rgba(239,68,68,0.3)">Alles zurücksetzen (wie beim ersten Start)</button>
     </div>
   `);
-  overlay.querySelector('#exp-export').addEventListener('click', () => { APP.exportAll(); close(); });
-  overlay.querySelector('#exp-import').addEventListener('click', () => {
-    const file = overlay.querySelector('#exp-file').files[0];
-    if (!file) { toast('Bitte Datei auswählen'); return; }
-    const reader = new FileReader();
-    reader.onload = e => { APP.importAll(e.target.result); close(); };
-    reader.readAsText(file);
+  const input = overlay.querySelector('#exp-file');
+  const run = async (btn, label, fn) => {
+    const old = btn.textContent;
+    btn.disabled = true; btn.textContent = label;
+    try { await fn(); } catch (e) { toast((e && e.message) || 'Das hat nicht geklappt', 6000); }
+    finally { if (btn.isConnected) { btn.disabled = false; btn.textContent = old; } }
+  };
+  overlay.querySelector('#exp-export').addEventListener('click', e => run(e.currentTarget, 'Packe ein …', async () => { await BACKUP.save(); close(); }));
+  overlay.querySelector('#exp-import').addEventListener('click', () => input.click());
+  input.addEventListener('change', () => {
+    const file = input.files[0];
+    input.value = '';
+    if (!file) return;
+    run(overlay.querySelector('#exp-import'), 'Lese Datei …', async () => { if (await BACKUP.restore(file)) close(); });
   });
   overlay.querySelector('#exp-delete').addEventListener('click', () => { close(); openResetDialog(); });
 }
+
+// Vollständige Sicherung in EINE Datei (gleicher Aufbau wie die Umzugsdatei, siehe UMZUG.apply):
+// { kind:'scolavis-sicherung', ls:{…localStorage…}, files:[{id, t, mime, d}] }
+const BACKUP = {
+  // Nie in die Datei: Handy-Kopplung (geheimer Schlüssel), Geräte-Kennung und Merker des Cloud-Abgleichs
+  SKIP: /^(kb_phone_link|kb_dev|kb_install_hint|classpuls_(owner|synced_at|dirty_at|moved_from))$/,
+  MAX_FILES: 250 * 1048576,
+  async collect() {
+    if (APP.state.activeBoardId && DRAW.canvas) DRAW.saveBoard(APP.state.activeBoardId);
+    if (CLASSES.current()) CLASSES.saveCurrentBoards(CLASSES.current());
+    APP._persistLocal();
+    const ls = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && UMZUG.KEYS.test(k) && !this.SKIP.test(k)) ls[k] = localStorage.getItem(k);
+    }
+    // Zeichnungen aus dem laufenden Programm nehmen – bei vollem Speicher stehen sie nicht in localStorage
+    if (Object.keys(DRAW.boardDrawings || {}).length) ls.classpuls_drawings = JSON.stringify(DRAW.boardDrawings);
+    // Nur Dateien, die eine Tafel auch benutzt
+    const used = new Set();
+    [ls.classpuls_v2, ls.classpuls_classes].forEach(s => { for (const m of String(s || '').matchAll(/"fileId":"([^"\\]+)"/g)) used.add(m[1]); });
+    const files = []; let size = 0, skipped = 0;
+    for (const id of used) {
+      let v = null;
+      try { v = await PDFSTORE.get(id); } catch (e) {}
+      if (!v) continue;
+      const isBlob = v instanceof Blob, buf = isBlob ? await v.arrayBuffer() : (v instanceof ArrayBuffer ? v : v.buffer);
+      if (size + buf.byteLength > this.MAX_FILES) { skipped++; continue; }
+      size += buf.byteLength;
+      files.push(Object.assign({ id, t: isBlob ? 'blob' : 'ab', d: KB64.enc(buf) }, isBlob ? { mime: v.type || '' } : {}));
+    }
+    return { data: { kind: 'scolavis-sicherung', v: 1, from: location.host, at: new Date().toISOString(), ls, files }, skipped };
+  },
+  async save() {
+    const { data, skipped } = await this.collect();
+    const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'Scolavis_Sicherung_' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    const mb = (blob.size / 1048576).toFixed(1).replace('.', ',');
+    toast(skipped ? 'Gesichert (' + mb + ' MB). ' + skipped + (skipped === 1 ? ' große Datei passte' : ' große Dateien passten') + ' nicht hinein.' : 'Alles gesichert (' + mb + ' MB)', skipped ? 8000 : 4000);
+  },
+  // true = erledigt. Alte Export-Dateien (nur Tafeln) gehen weiter über APP.importAll
+  async restore(file) {
+    const text = await file.text();
+    let data;
+    try { data = JSON.parse(text); } catch (e) { throw new Error('Das ist keine Scolavis-Sicherung'); }
+    if (data && Array.isArray(data.boards)) { APP.importAll(text); return true; }
+    if (!data || !UMZUG.KINDS.includes(data.kind)) throw new Error('Das ist keine Scolavis-Sicherung');
+    const when = data.at && !isNaN(Date.parse(data.at)) ? ' vom ' + new Date(data.at).toLocaleDateString('de-DE') : '';
+    if (!confirm('Sicherung' + when + ' einspielen?\n\nAlle Tafeln und Klassen auf diesem Gerät werden ersetzt.' + (AUTH.user ? ' Das gilt auch für den Stand in deinem Konto.' : ''))) return false;
+    const n = await UMZUG.apply(text);
+    toast('Sicherung eingespielt: ' + n + (n === 1 ? ' Tafel' : ' Tafeln') + ' – lade neu …', 4000);
+    setTimeout(() => location.replace(location.pathname), 900);
+    return true;
+  },
+};
 
 // ══════════════════════════════════════════════════════════════
 // KEYBOARD SHORTCUTS
@@ -12166,19 +12218,35 @@ const DRAW = {
       Object.values(CLASSES._data()).forEach(cl => ((cl && cl.boards) || []).forEach(b => alive.add(b.id)));
       if (alive.size) Object.keys(this.boardDrawings).forEach(id => { if (!alive.has(id)) delete this.boardDrawings[id]; });
       localStorage.setItem('classpuls_drawings', JSON.stringify(this.boardDrawings));
+      if (this._big) { this._big = false; PDFSTORE.del(this.BIG_KEY); }
     } catch(e) {
+      // localStorage (ca. 5 MB) ist voll → Zeichnungen nach IndexedDB legen, dort ist viel mehr Platz
       try { localStorage.removeItem('classpuls_drawings'); } catch(_) {}
-      if (!this._quotaWarned) {
+      this.storeBig(JSON.stringify(this.boardDrawings)).catch(() => {
+        if (this._quotaWarned) return;
         this._quotaWarned = true;
-        toast('ℹ️ Zeichnungen sind zu groß zum dauerhaften Speichern — sie bleiben, bis der Tab geschlossen wird', 6000);
-      }
+        toast('Der Speicher ist voll – Zeichnungen bleiben nur, bis der Tab geschlossen wird', 6000);
+      });
     }
   },
+  BIG_KEY: '_zeichnungen',
+  async storeBig(json) { await PDFSTORE.put(this.BIG_KEY, new TextEncoder().encode(json).buffer); this._big = true; },
 
   restoreDrawings() {
-    try { this.boardDrawings = JSON.parse(localStorage.getItem('classpuls_drawings') || '{}') || {}; }
+    const raw = localStorage.getItem('classpuls_drawings');
+    try { this.boardDrawings = JSON.parse(raw || '{}') || {}; }
     catch(e) { this.boardDrawings = {}; }
     if (APP.state && APP.state.activeBoardId) this.loadBoard(APP.state.activeBoardId);
+    if (raw) return;
+    PDFSTORE.get(this.BIG_KEY).then(buf => {
+      if (!buf) return;
+      this._big = true;
+      const all = JSON.parse(new TextDecoder().decode(buf)) || {};
+      const fresh = this.boardDrawings;          // inzwischen Gezeichnetes hat Vorrang
+      this.boardDrawings = Object.assign({}, all, fresh);
+      const id = APP.state.activeBoardId;
+      if (id && all[id] && !fresh[id] && this._isCanvasEmpty()) this.loadBoard(id);
+    }).catch(() => {});
   }
 };
 
@@ -12855,7 +12923,7 @@ function openMoreMenu() {
   item('timetable', 'Stundenplan verbinden', openTimetableFromMenu);
   item('mic', 'Sprachbefehl', () => VOICE.toggle());
   item('share', 'Tafel teilen (Link)', shareBoardLink);
-  item('download', 'Export / Import', openExportModal);
+  item('download', 'Sicherung', openExportModal);
   if (!isStandaloneApp()) item('app', 'Als App installieren', installApp, _installEvt ? { note: '1 Klick' } : {});
   sep();
   item('dock', 'Leiste anpassen', openDockCustomizer);
@@ -12893,6 +12961,7 @@ function openMoreMenu() {
 const OLD_HOST = 'klassenboard.netlify.app';
 const UMZUG = {
   KEYS: /^(classpuls_|kb_)/,
+  KINDS: ['scolavis-umzug', 'scolavis-sicherung'],
   init() {
     if (location.hostname === OLD_HOST) { this.banner(); return; }
     if (location.hash === '#umzug') {
@@ -12952,9 +13021,16 @@ const UMZUG = {
   async apply(json) {
     let data;
     try { data = JSON.parse(json); } catch (e) { throw new Error('Das ist keine Umzugsdatei'); }
-    if (!data || data.kind !== 'scolavis-umzug' || !data.ls || typeof data.ls !== 'object') throw new Error('Das ist keine Umzugsdatei');
+    if (!data || !this.KINDS.includes(data.kind) || !data.ls || typeof data.ls !== 'object') throw new Error('Das ist keine Umzugsdatei');
     let boards = 0;
-    try { boards = (JSON.parse(data.ls.classpuls_v2 || '{}').boards || []).length; } catch (e) {}
+    try {
+      const ids = new Set((JSON.parse(data.ls.classpuls_v2 || '{}').boards || []).map(b => b && b.id));
+      Object.values(JSON.parse(data.ls.classpuls_classes || '{}') || {}).forEach(cl => ((cl && cl.boards) || []).forEach(b => b && ids.add(b.id)));
+      boards = ids.size;
+    } catch (e) {}
+    if (data.kind === 'scolavis-sicherung' && !boards) throw new Error('In dieser Datei sind keine Tafeln');
+    const before = {};      // geht etwas schief (Speicher voll), kommt genau dieser Stand zurück
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && this.KEYS.test(k)) before[k] = localStorage.getItem(k); }
     // Ab hier nichts mehr aus dem Speicher der laufenden Seite zurückschreiben lassen (Demo-Tafeln usw.)
     APP._resetting = true;
     clearTimeout(APP.saveTimer); APP.saveTimer = null;
@@ -12964,16 +13040,29 @@ const UMZUG = {
         if (k && this.KEYS.test(k)) localStorage.removeItem(k);
       }
       for (const [k, v] of Object.entries(data.ls)) {
-        if (k === 'kb_phone_link') continue;      // Handy neu koppeln – Schlüssel nie aus einer Datei übernehmen
-        if (this.KEYS.test(k) && typeof v === 'string') localStorage.setItem(k, v);
+        if (BACKUP.SKIP.test(k) && k !== 'kb_install_hint') continue;      // Abgleich-Merker, Handy neu koppeln – Schlüssel nie aus einer Datei übernehmen
+        if (!this.KEYS.test(k) || typeof v !== 'string') continue;
+        try { localStorage.setItem(k, v); }
+        catch (e) { if (k !== 'classpuls_drawings') throw e; await DRAW.storeBig(v); }   // große Zeichnungen: IndexedDB
       }
-      localStorage.setItem('classpuls_moved_from', String(data.from || OLD_HOST).slice(0, 80));
+      if (data.kind === 'scolavis-umzug') localStorage.setItem('classpuls_moved_from', String(data.from || OLD_HOST).slice(0, 80));
+      if (before.kb_phone_link) localStorage.setItem('kb_phone_link', before.kb_phone_link);
+      // Angemeldet: als eigene, noch nicht hochgeladene Änderung vormerken – sonst holt der Abgleich den alten Cloud-Stand zurück
+      if (AUTH.user) {
+        localStorage.setItem('classpuls_owner', AUTH.user.id);
+        if (before.classpuls_synced_at) localStorage.setItem('classpuls_synced_at', before.classpuls_synced_at);
+        localStorage.setItem('classpuls_dirty_at', new Date().toISOString());
+      }
       for (const f of (Array.isArray(data.files) ? data.files : [])) {
         if (!f || typeof f.id !== 'string' || typeof f.d !== 'string') continue;
         const bytes = KB64.dec(f.d);
         await PDFSTORE.put(f.id, f.t === 'blob' ? new Blob([bytes], { type: String(f.mime || '') }) : bytes.buffer);
       }
     } catch (e) {
+      try {
+        for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && this.KEYS.test(k)) localStorage.removeItem(k); }
+        Object.entries(before).forEach(([k, v]) => localStorage.setItem(k, v));
+      } catch (e2) {}
       APP._resetting = false;
       throw new Error(e && e.name === 'QuotaExceededError' ? 'Zu wenig Speicherplatz im Browser' : 'Übernehmen hat nicht geklappt');
     }
