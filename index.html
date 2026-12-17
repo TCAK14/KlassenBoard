@@ -1706,8 +1706,20 @@ body.draw-mode #install-hint, body.wfull-on #install-hint { display:none; }
 #toast { bottom:calc(var(--dock-h) + 30px); }
 /* Schüler-Abstimmungsseite (?poll=…): nur die Abstimmung, keine Lehrer-Leisten */
 body.voting #toolbar, body.voting #dock, body.voting #board { display:none !important; }
-/* Dialoge: neutrales Dunkel passend zur Tafel statt Blaugrau */
-.modal { background:#1A2321; }
+/* Dialoge: dunkles Indigo mit leuchtender Kante im Scolavis-Look (der Start-Dialog bleibt hell) */
+.modal:not(.start-modal) {
+  background:radial-gradient(120% 80% at 100% 0%, rgba(34,211,245,0.10), transparent 60%),
+             radial-gradient(120% 90% at 0% 0%, rgba(192,75,255,0.20), transparent 60%), #150F3D;
+  border-color:rgba(167,139,255,0.30);
+  box-shadow:0 24px 70px rgba(5,1,54,0.65), 0 0 44px rgba(109,75,255,0.22);
+}
+.modal:not(.start-modal) h2 svg { display:inline-block; vertical-align:-5px; margin-right:10px; color:#A78BFF; }
+.modal:not(.start-modal) input[type=file]::file-selector-button { font:inherit; font-size:13px; padding:8px 14px; margin-right:10px; border-radius:10px; border:1px solid rgba(255,255,255,0.2); background:rgba(255,255,255,0.1); color:#fff; cursor:pointer; }
+.modal:not(.start-modal) .btn-primary, .modal .auth-submit { background:linear-gradient(90deg, #8A4DFF, #6D4BFF 55%, #4F7BFF); }
+.modal:not(.start-modal) .btn-primary:hover, .modal .auth-submit:hover { filter:brightness(1.1); }
+.modal:not(.start-modal) select option { background:#1E1850; }
+.modal input[type=range] { width:100%; }
+.modal input[type=range], .modal input[type=checkbox], .modal input[type=radio] { accent-color:#8A4DFF; }
 .bg-swatch { border-color:rgba(255,255,255,0.16); }
 .bg-swatch.sel { border-color:#fff; box-shadow:0 0 0 2px var(--accent-soft); }
 .voice-toast { bottom:calc(var(--dock-h) + 80px); }
@@ -2491,8 +2503,8 @@ const REGISTRY = {
   image:        { label:'Bild',          emoji:'🖼', w:300, h:220 },
   youtube:      { label:'YouTube',       emoji:'▶️', w:360, h:220 },
   dice:         { label:'Würfel',        emoji:'🎲', w:280, h:240 },
-  randomnum:    { label:'Zufallszahl',   emoji:'🔢', w:260, h:200 },
-  groups:       { label:'Gruppen',       emoji:'👥', w:340, h:280 },
+  randomnum:    { label:'Zufallszahl',   emoji:'🔢', w:260, h:212 },
+  groups:       { label:'Gruppen',       emoji:'👥', w:340, h:312 },
   agenda:       { label:'Agenda',        emoji:'📋', w:300, h:260 },
   checklist:    { label:'Checkliste',    emoji:'✅', w:300, h:260 },
   phases:       { label:'Arbeitsphasen', emoji:'⏳', w:300, h:260 },
@@ -3150,7 +3162,8 @@ function uid() { return Date.now().toString(36) + Math.random().toString(36).sli
 // action = { label, fn }: Knopf in der Meldung (z. B. „Rückgängig“ nach dem Löschen)
 function toast(msg, dur=2500, action) {
   const el = document.getElementById('toast');
-  el.textContent = msg;
+  // Viele ältere Meldungen beginnen mit einem Emoji – das passt nicht zum Rest der Oberfläche
+  el.textContent = String(msg).replace(/^(?:[\p{Extended_Pictographic}\uFE0F\u200D]+\s*)+/u, '') || String(msg);
   el.classList.toggle('has-action', !!action);
   if (action) {
     const b = document.createElement('button');
@@ -3206,7 +3219,7 @@ function openResetDialog() {
   const { overlay } = openModal(`
     <div class="modal" style="max-width:440px">
       <button class="modal-close" data-close>✕</button>
-      <h2 style="margin-bottom:8px">↺ Alles zurücksetzen</h2>
+      <h2 style="margin-bottom:8px">${icon('reset', 22)}Alles zurücksetzen</h2>
       <p style="font-size:13.5px;color:rgba(255,255,255,0.75);line-height:1.6;margin-bottom:10px">
         Scolavis startet danach wieder wie beim allerersten Öffnen — mit der Demo-Klasse.
       </p>
@@ -3275,7 +3288,7 @@ function askSyncConflict(when, anonymous) {
       : 'Auf diesem Gerät gibt es Änderungen, die noch nicht in der Cloud sind — und die Cloud wurde inzwischen von einem anderen Gerät geändert';
     const { overlay } = openModal(`
       <div class="modal" style="max-width:440px">
-        <h2 style="margin-bottom:8px">☁️ Zwei Stände gefunden</h2>
+        <h2 style="margin-bottom:8px">Zwei Stände gefunden</h2>
         <p style="font-size:13px;color:rgba(255,255,255,0.6);line-height:1.6;margin-bottom:16px">
           ${intro}${when ? ' (Stand: ' + safeText(when) + ')' : ''}. Was soll passieren?
         </p>
@@ -3779,7 +3792,7 @@ function openRenameModal(board) {
   overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.5);backdrop-filter:blur(4px)';
 
   const box = document.createElement('div');
-  box.style.cssText = 'background:#1e293b;border:1px solid rgba(255,255,255,0.15);border-radius:14px;padding:20px;min-width:280px;box-shadow:0 20px 60px rgba(0,0,0,0.7)';
+  box.style.cssText = 'background:#150F3D;border:1px solid rgba(167,139,255,0.30);border-radius:14px;padding:20px;min-width:280px;box-shadow:0 20px 60px rgba(0,0,0,0.7)';
   box.innerHTML = '<div style="font-size:14px;font-weight:700;margin-bottom:12px">✏️ Tafel umbenennen</div>';
 
   const inp = document.createElement('input');
@@ -6877,7 +6890,7 @@ const WIDGET_RENDERERS = {
       overlay.setAttribute('data-kb-keep', '1'); // Toolbar-Guardian darf diesen Dialog nicht entfernen
       overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)';
       const box = document.createElement('div');
-      box.style.cssText = 'background:#1e293b;border:1px solid rgba(255,255,255,0.15);border-radius:14px;padding:20px;width:300px;box-shadow:0 20px 60px rgba(0,0,0,0.7)';
+      box.style.cssText = 'background:#150F3D;border:1px solid rgba(167,139,255,0.30);border-radius:14px;padding:20px;width:300px;box-shadow:0 20px 60px rgba(0,0,0,0.7)';
       const htitle = document.createElement('div');
       htitle.style.cssText = 'font-weight:700;font-size:14px;margin-bottom:14px;color:#fff';
       htitle.textContent = '🌐 Webseite hinzufügen';
@@ -8673,7 +8686,7 @@ function openWidgetSettings(wid) {
 
   const fn = settingsFns[w.type];
   if (fn) fn(w);
-  else toast('Keine Einstellungen für dieses Widget');
+  else toast('Dieses Element hat keine Einstellungen');
 }
 
 function openPollSettings(w) {
@@ -8681,7 +8694,7 @@ function openPollSettings(w) {
   const { overlay, close } = openModal(`
     <div class="modal">
       <button class="modal-close" data-close>✕</button>
-      <h2>📊 Live-Umfrage</h2>
+      <h2>${icon('poll', 22)}Live-Umfrage</h2>
       <div class="form-group">
         <label>Frage</label>
         <input type="text" id="ps-q" placeholder="z.B. Was soll zuerst besprochen werden?" value="${safeText(w.config.question||'')}">
@@ -8747,7 +8760,7 @@ function openNoiseSettings(w) {
   const { overlay, close } = openModal(`
     <div class="modal">
       <button class="modal-close" data-close>✕</button>
-      <h2>🎤 Lautstärke-Einstellungen</h2>
+      <h2>${icon('noise', 22)}Lautstärke-Einstellungen</h2>
       <div class="form-group">
         <label>Empfindlichkeit des Mikrofons</label>
         <div style="display:flex;align-items:center;gap:12px;margin-top:6px;">
@@ -8798,7 +8811,7 @@ function openTextEdit(w) {
   const { overlay, close } = openModal(`
     <div class="modal">
       <button class="modal-close" data-close>✕</button>
-      <h2>📝 Text bearbeiten</h2>
+      <h2>${icon('text', 22)}Text bearbeiten</h2>
       <div class="form-group">
         <label>Text (Markdown nicht unterstützt)</label>
         <textarea id="te-text" rows="5" style="resize:vertical">${safeText(w.config.text||'')}</textarea>
@@ -8826,7 +8839,7 @@ function openTimerSettings(w) {
   const { overlay, close } = openModal(`
     <div class="modal">
       <button class="modal-close" data-close>✕</button>
-      <h2>⏱ Timer einstellen</h2>
+      <h2>${icon('timer', 22)}Timer einstellen</h2>
       <div class="form-group">
         <label>Minuten</label>
         <input type="number" id="ts-min" value="${Math.floor(timerFullSeconds(w) / 60)}" min="0" max="180">
@@ -8862,7 +8875,7 @@ function openQrSettings(w) {
   const { overlay, close } = openModal(`
     <div class="modal">
       <button class="modal-close" data-close>✕</button>
-      <h2>📱 QR-Code</h2>
+      <h2>${icon('qr', 22)}QR-Code</h2>
       <div class="form-group">
         <label>URL oder Text</label>
         <input type="url" id="qr-url" value="${safeText(w.config.url||'')}" placeholder="https://…">
@@ -8888,7 +8901,7 @@ function openNamesEdit(w) {
   const { overlay, close } = openModal(`
     <div class="modal">
       <button class="modal-close" data-close>✕</button>
-      <h2>🎯 Namen bearbeiten</h2>
+      <h2>${icon('names', 22)}Namen bearbeiten</h2>
       <div class="form-group">
         <label>Namen (je eine pro Zeile)</label>
         <textarea id="nm-names" rows="8" style="resize:vertical">${safeText(w.config.names||'')}</textarea>
@@ -8913,7 +8926,7 @@ function openHomeworkEdit(w) {
   const { overlay, close } = openModal(`
     <div class="modal">
       <button class="modal-close" data-close>✕</button>
-      <h2>📚 Hausaufgaben</h2>
+      <h2>${icon('homework', 22)}Hausaufgaben</h2>
       <div class="form-group">
         <label>Fach / Titel</label>
         <input type="text" id="hw-subject" value="${safeText(w.config.subject||'')}">
@@ -8939,7 +8952,7 @@ function openGoalEdit(w) {
   const { overlay, close } = openModal(`
     <div class="modal">
       <button class="modal-close" data-close>✕</button>
-      <h2>🎯 Stundenziel</h2>
+      <h2>${icon('goal', 22)}Stundenziel</h2>
       <div class="form-group">
         <label>Ziel</label>
         <textarea id="goal-text" rows="3">${safeText(w.config.text||'')}</textarea>
@@ -8962,7 +8975,7 @@ function openTimetableSettings(w) {
   const { overlay, close } = openModal(`
     <div class="modal">
       <button class="modal-close" data-close>✕</button>
-      <h2>📅 Stundenplan (iCal)</h2>
+      <h2>${icon('timetable', 22)}Stundenplan (iCal)</h2>
       <div class="form-group">
         <label>WebUntis / iCal-URL</label>
         <input type="url" id="ical-url" value="${safeText(cache.url||w.config.icalUrl||'')}" placeholder="https://meine-schule.webuntis.com/…ical">
@@ -9005,7 +9018,7 @@ function openImageSettings(w) {
   const { overlay, close } = openModal(`
     <div class="modal">
       <button class="modal-close" data-close>✕</button>
-      <h2>🖼 Bild</h2>
+      <h2>${icon('image', 22)}Bild</h2>
       <div class="form-group">
         <label>Bild-URL</label>
         <input type="url" id="img-url" value="${safeText(w.config.src||'')}" placeholder="https://…">
@@ -9051,7 +9064,7 @@ function openYoutubeSettings(w) {
   const { overlay, close } = openModal(`
     <div class="modal">
       <button class="modal-close" data-close>✕</button>
-      <h2>▶️ YouTube</h2>
+      <h2>${icon('youtube', 22)}YouTube</h2>
       <div class="form-group">
         <label>YouTube-URL oder Video-ID</label>
         <input type="text" id="yt-url" value="${safeText(w.config.videoId||'')}" placeholder="https://youtube.com/watch?v=… oder Video-ID">
@@ -9077,7 +9090,7 @@ function openRandNumSettings(w) {
   const { overlay, close } = openModal(`
     <div class="modal">
       <button class="modal-close" data-close>✕</button>
-      <h2>🔢 Zufallszahl</h2>
+      <h2>${icon('randomnum', 22)}Zufallszahl</h2>
       <div class="form-group">
         <label>Minimum</label>
         <input type="number" id="rn-min" value="${safeText(w.config.min ?? 1)}">
@@ -9110,7 +9123,7 @@ function openGroupsSettings(w) {
   const { overlay, close } = openModal(`
     <div class="modal">
       <button class="modal-close" data-close>✕</button>
-      <h2>👥 Gruppen</h2>
+      <h2>${icon('groups', 22)}Gruppen</h2>
       <div class="form-group">
         <label>Namen (je eine pro Zeile)</label>
         <textarea id="gr-names" rows="8" style="resize:vertical">${safeText(w.config.names||'')}</textarea>
@@ -9139,7 +9152,7 @@ function openAgendaEdit(w) {
   const { overlay, close } = openModal(`
     <div class="modal">
       <button class="modal-close" data-close>✕</button>
-      <h2>📋 Agenda</h2>
+      <h2>${icon('agenda', 22)}Agenda</h2>
       <p style="font-size:12px;color:rgba(255,255,255,0.4);margin-bottom:10px">Format: <code>08:00|Begrüßung</code> (Zeit|Text, je Zeile)</p>
       <div class="form-group">
         <textarea id="ag-items" rows="8" style="resize:vertical">${safeText(items)}</textarea>
@@ -9163,7 +9176,7 @@ function openChecklistEdit(w, onSave) {
   const { overlay, close } = openModal(`
     <div class="modal">
       <button class="modal-close" data-close>✕</button>
-      <h2>✅ Checkliste</h2>
+      <h2>${icon('checklist', 22)}Checkliste</h2>
       <div class="form-group">
         <label>Einträge (je einer pro Zeile)</label>
         <textarea id="cl-items" rows="8" style="resize:vertical">${safeText(items)}</textarea>
@@ -9188,7 +9201,7 @@ function openPhasesEdit(w) {
   const { overlay, close } = openModal(`
     <div class="modal">
       <button class="modal-close" data-close>✕</button>
-      <h2>⏳ Arbeitsphasen</h2>
+      <h2>${icon('phases', 22)}Arbeitsphasen</h2>
       <p style="font-size:12px;color:rgba(255,255,255,0.4);margin-bottom:10px">Format: <code>Einführung|5|#6D4BFF</code> (Name|Minuten|Farbe)</p>
       <div class="form-group">
         <textarea id="ph-items" rows="6" style="resize:vertical">${safeText(lines)}</textarea>
@@ -9486,7 +9499,7 @@ function openBgModal() {
   const { overlay, close } = openModal(`
     <div class="modal">
       <button class="modal-close" data-close>✕</button>
-      <h2>🎨 Hintergrund</h2>
+      <h2>${icon('palette', 22)}Hintergrund</h2>
       <div class="bg-grid" id="bg-grid"></div>
       <div class="form-group" style="margin-top:8px">
         <label>Foto suchen (jugendfreie Bilddatenbank)</label>
@@ -9587,7 +9600,7 @@ function openExportModal() {
   const { overlay, close } = openModal(`
     <div class="modal">
       <button class="modal-close" data-close>✕</button>
-      <h2>💾 Export / Import / Datenschutz</h2>
+      <h2>${icon('download', 22)}Export / Import / Datenschutz</h2>
       <div style="display:flex;flex-direction:column;gap:10px">
         <button class="btn-primary" id="exp-export">⬇ Alle Tafeln exportieren (.json)</button>
         <div class="form-group" style="margin:0">
@@ -10094,14 +10107,14 @@ const VOICE = {
 // ══════════════════════════════════════════════════════════════
 function openAiBoardGenerator(prefillTopic) {
   if (!AUTH.user) {
-    toast('⚠️ Bitte zuerst anmelden um den KI-Board-Generator zu nutzen');
+    toast('Für den KI-Tafel-Generator bitte zuerst anmelden (kostenlos)', 4500); openLoginModal();
     return;
   }
 
   const { overlay, close } = openModal(`
     <div class="modal ai-board-modal">
       <button class="modal-close" data-close>✕</button>
-      <h2>🪄 KI-Board-Generator</h2>
+      <h2>${icon('ai', 22)}KI-Tafel-Generator</h2>
       <p class="subtitle">Beschreibe deine Stunde — die KI erstellt automatisch ein passendes Board.</p>
       <div class="form-group">
         <label>Thema / Unterrichtsinhalt</label>

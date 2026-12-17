@@ -339,6 +339,9 @@ Zusätzlich die Seite laden und die Konsole auf Fehler prüfen.
   zwischen zwei iframes über das echte Supabase prüfen. Synthetische Zeiger-Ereignisse brauchen
   `Element.prototype.setPointerCapture = () => {}` im iframe
 
+- **Komplett-Test vor größeren Veröffentlichungen:** `node tools/vollcheck.mjs 1366 768 desktop` bzw. `390 800 handy` öffnet jedes Element, jeden
+  Einstellungs-Dialog, jede Vorlage und alle Fenster und meldet Abstürze, Überläufe und „undefined" (je ca. 2–4 min)
+
 ## Häufige Fallstricke
 - **Bilder/Symbole ändern = neuer Dateiname:** `/icons/`, `/fonts/`, `/vendor/` kommen per Service Worker und
   Cache-Header (1 Woche bzw. 1 Jahr) aus dem Speicher. Neuer Inhalt unter altem Namen bleibt bei Nutzern alt
@@ -369,5 +372,5 @@ Zusätzlich die Seite laden und die Konsole auf Fehler prüfen.
 - [ ] Text-Tool: weitere Verbesserungen (Schriftauswahl, Größe)
 - [ ] Redesign Etappe 2 (Rest): direkte Bedienung für weitere Elemente (Zufallszahl-Bereich, Namen/Checkliste direkt
       im Element bearbeiten, QR-Link eintippen); KI-Tafel-Generator nutzt noch ein einfaches Fließ-Layout
-- [ ] Rest aus Etappe 1: Zeichen-Leiste und Dialog-Überschriften nutzen noch Emojis; Dialoge sind noch dunkel;
+- [ ] Rest aus Etappe 1: Zeichen-Leiste und einzelne Knöpfe nutzen noch Emojis (Dialoge seit 17.12.2026 im dunklen Scolavis-Look mit `icon()` in der Überschrift);
       (Landing Page ist seit 19.11.2026 im Markenlook neu gebaut)
