@@ -61,7 +61,7 @@ manifest.webmanifest, sw.js, icons/ ← installierbare App (PWA). sw.js „lokal
                                       nie bei laufendem Timer, Dialog, Zeichnen, Mikro/Kamera, Video, Vollbild — `canSilentReload`).
                                       /api/, /.netlify/ und fremde Adressen nie anfassen. Bei Änderungen an sw.js CACHE-Version erhöhen
                                       Symbole erzeugt per Python/PIL (Herz + Puls auf Petrol), auch favicon.png/apple-touch-icon.png
-supabase/functions/ai-generate/     ← KI-Tafel-Generator + Sprachbefehle (Groq) — separat via Supabase deployen
+supabase/mails/                      ← deutsche E-Mail-Texte (Registrierung, Passwort) zum Einsetzen in Supabase
 ```
 
 ## Architektur (index.html)
@@ -239,7 +239,11 @@ supabase/functions/ai-generate/     ← KI-Tafel-Generator + Sprachbefehle (Groq
 - Pro = `app_metadata.plan` „pro"/„school" (liest die SQL-Funktion aus dem Token); bis es einen Kaufweg gibt, von Hand
   im Supabase-Dashboard setzen. Kürzel an den Browser: `login`, `quota`, `quota-all`, `off`, `moved` → `kiLimitMessage()`
 - Die Netlify-Kopien `ai-chat`/`image-search` antworten nur noch `moved` (alte Adresse hat keine KI mehr)
-- NICHT erfasst: KI-Tafel-Generator und Sprachbefehle (`supabase/functions/ai-generate`, Groq) – eigener Dienst
+- **KI-Werkzeuge** (Tafel-Generator, Elemente `ai`/`ask`, Sprachbefehle) laufen seit 17.12.2026 über `/api/ai-generate`
+  (`aiGenerate`/`generateJob` in worker.js, im Browser `kiGenerate(body)`), jeder Aufruf zählt als eine Frage. Die alte
+  Supabase-Funktion `ai-generate` (Groq) ist tot (Modell vom Anbieter abgeschaltet, nahm Anfragen ohne Anmeldung an):
+  im Dashboard löschen, samt Secret `GROQ_API_KEY`
+- Deutsche E-Mail-Texte für Supabase Auth: `supabase/mails/` (Anleitung in LIESMICH.md)
 
 ## Stripe / Payments
 - **Publishable Key** (im Code erlaubt): `pk_test_51TibNc9fJyerANl5...`

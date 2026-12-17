@@ -2574,6 +2574,28 @@ function kiLimitMessage(code, quota, kind) {
   return null;
 }
 
+// KI-Werkzeuge (Tafel-Generator, Elemente „KI-Text“/„KI-Frage“, Sprachbefehle) über unseren Server.
+// Wirft bei Problemen einen Fehler mit fertiger, verständlicher Meldung; ohne Anmeldung öffnet sich das Anmelde-Fenster.
+async function kiGenerate(body) {
+  const headers = await kiAuthHeaders();
+  if (!headers) { if (AUTH._configured) openLoginModal(); throw new Error('Bitte zuerst anmelden (kostenlos).'); }
+  let res, data = {};
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 30000);
+  try {
+    res = await fetch('/api/ai-generate', { method: 'POST', headers, body: JSON.stringify(body), signal: controller.signal });
+    data = await res.json().catch(() => ({}));
+  } catch (e) {
+    throw new Error(!navigator.onLine ? 'Keine Internetverbindung.' : e.name === 'AbortError' ? 'Das hat zu lange gedauert. Bitte nochmal versuchen.' : 'Die KI ist gerade nicht erreichbar. Bitte später nochmal versuchen.');
+  } finally { clearTimeout(timer); }
+  if (res.ok) return data;
+  throw new Error(kiLimitMessage(data.error, data.quota, 'frage')
+    || (data.error === 'rate' ? 'Zu viele Anfragen in kurzer Zeit – bitte einen Moment warten.'
+      : data.error === 'timeout' ? 'Das hat zu lange gedauert. Bitte nochmal versuchen.'
+      : data.error === 'busy' ? 'Die KI ist gerade ausgelastet. Bitte in einer Minute nochmal versuchen.'
+      : 'Die KI ist gerade nicht erreichbar. Bitte später nochmal versuchen.'));
+}
+
 function checkBoardLimit() {
   if (LAUNCH_PHASE || isPro()) return true;
   if (APP.state.boards.length >= FREE_LIMITS.maxBoards) {
@@ -6757,10 +6779,7 @@ const WIDGET_RENDERERS = {
       output.textContent = '⏳ KI generiert Inhalt…';
 
       try {
-        const { data, error } = await AUTH.client.functions.invoke('ai-generate', {
-          body: { topic, type, grade }
-        });
-        if (error) throw new Error(error.message || String(error));
+        const data = await kiGenerate({ topic, type, grade });
         const text = data?.text || '(Keine Antwort)';
         output.textContent = text;
         output.style.color = 'var(--w-ink)';
@@ -6770,9 +6789,8 @@ const WIDGET_RENDERERS = {
         w.config.lastGrade  = grade;
         APP.save();
       } catch(err) {
-        output.textContent = '❌ Fehler: ' + err.message;
+        output.textContent = err.message;
         output.style.color = 'var(--w-danger)';
-        toast('❌ KI-Fehler: ' + err.message);
       } finally {
         genBtn.disabled = false; genBtn.textContent = '✨ Generieren';
       }
@@ -7023,10 +7041,7 @@ const WIDGET_RENDERERS = {
           // ── Text answer via Supabase Edge Function ──
           thinkingBubble.textContent = '⏳ Denke nach…';
           if (!AUTH.user) throw new Error('Für Textfragen bitte zuerst anmelden (Konto-Icon oben rechts)');
-          const { data, error } = await AUTH.client.functions.invoke('ai-generate', {
-            body: { type:'ask', question: q }
-          });
-          if (error) throw new Error(error.message || String(error));
+          const data = await kiGenerate({ type:'ask', question: q });
           const answer = data?.text || '(Keine Antwort)';
           thinkingBubble.remove();
           messages.push({ role:'ai', text:answer });
@@ -10025,10 +10040,7 @@ const VOICE = {
     }
 
     try {
-      const { data, error } = await AUTH.client.functions.invoke('ai-generate', {
-        body: { type: 'voice-command', transcript }
-      });
-      if (error) throw new Error(error.message || String(error));
+      const data = await kiGenerate({ type: 'voice-command', transcript });
       const raw = typeof data?.text === 'string' ? data.text : JSON.stringify(data?.text || '{}');
       const match = raw.match(/\{[\s\S]*\}/);
       if (!match) throw new Error('Kein Befehl erkannt');
@@ -10151,10 +10163,8 @@ function openAiBoardGenerator(prefillTopic) {
     progress.textContent = '⏳ KI plant deine Stunde…';
 
     try {
-      const { data, error } = await AUTH.client.functions.invoke('ai-generate', {
-        body: { type: 'board-generate', topic, grade, duration, lessonType }
-      });
-      if (error) throw new Error(error.message || String(error));
+      const data = await kiGenerate({ type: 'board-generate', topic, grade, duration, lessonType });
+      if (data.blocked) throw new Error('Zu diesem Thema kann ich keine Tafel erstellen.');
 
       let parsed;
       try {

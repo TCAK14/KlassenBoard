@@ -229,7 +229,7 @@ footer { border-top:1px solid var(--border); padding:40px 28px; }
   <ul>
     <li><strong>KI-Assistent (Chat):</strong> Google Gemini API (Google Ireland Ltd. / Google LLC, USA). Die Anfrage läuft über unseren Server, nicht direkt aus deinem Browser. Nur bei Fragen zu aktuellen Themen oder wenn du „Im Web prüfen“ wählst, nutzt der Assistent zusätzlich die Google-Suche; solche Anfragen und Antworten speichert Google nach eigenen Angaben bis zu 30 Tage. Der Assistent ist ein Werkzeug für Lehrkräfte und nicht zur eigenständigen Nutzung durch Schülerinnen und Schüler gedacht. Er ist nur mit Konto nutzbar: Damit das monatliche Kontingent eingehalten wird, speichern wir zu deinem Konto pro Monat zwei Zahlen (gestellte Fragen, Bildersuchen) – nicht die Fragen und nicht die Antworten.</li>
     <li><strong>Bilder im KI-Assistenten („Zeige …“, „Male …“):</strong> Der Suchbegriff wird über unseren Server an Google Gemini (Übersetzung und Jugendschutz-Prüfung) und an die Bilddatenbank Pixabay bzw. Wikimedia Commons gesendet. Das Bild lädt unser Server; dein Browser ruft diese Dienste nicht direkt auf.</li>
-    <li><strong>KI-Tafel-Generator, KI-Widgets und Sprachbefehle:</strong> Groq, Inc. (USA), angebunden über eine Server-Funktion bei Supabase.</li>
+    <li><strong>KI-Tafel-Generator, KI-Widgets und Sprachbefehle:</strong> ebenfalls Google Gemini, über unseren Server und nur mit Konto. Übermittelt werden Thema, Klassenstufe und Dauer bzw. deine Frage oder der erkannte Text des Sprachbefehls.</li>
     <li><strong>Spracherkennung:</strong> übernimmt dein Browser. In Chrome und Edge wird die Sprachaufnahme dafür an den Browser-Hersteller (Google bzw. Microsoft) gesendet.</li>
     <li><strong>KI-Bilder im Element „Frag die KI“:</strong> Pollinations.ai – der Bildwunsch wird als Teil der Bildadresse an den Dienst übertragen.</li>
   </ul>
@@ -287,8 +287,7 @@ footer { border-top:1px solid var(--border); padding:40px 28px; }
       <tr><td>Netlify</td><td>Frühere Adresse klassenboard.netlify.app (Übergangszeit)</td><td>Weltweites Netz (DPF-zertifiziert)</td></tr>
       <tr><td>Supabase</td><td>Anmeldung, Datenbank, Live-Umfragen, verschlüsselter Durchreiche-Kanal der Handy-Verbindung</td><td>EU (Irland)</td></tr>
       <tr><td>INWX, Google (Gmail)</td><td>E-Mail-Kontakt (info@scolavis.de)</td><td>Deutschland / EU, USA</td></tr>
-      <tr><td>Google (Gemini API)</td><td>KI-Assistent – nur bei Nutzung</td><td>EU/USA (DPF-zertifiziert)</td></tr>
-      <tr><td>Groq</td><td>KI-Tafel-Generator, Sprachbefehle – nur bei Nutzung</td><td>USA</td></tr>
+      <tr><td>Google (Gemini API)</td><td>KI-Assistent, KI-Tafel-Generator, KI-Elemente, Sprachbefehle – nur bei Nutzung</td><td>EU/USA (DPF-zertifiziert)</td></tr>
       <tr><td>Pixabay, Wikimedia Commons</td><td>Bildersuche im KI-Assistenten – nur bei Nutzung, Abruf über unseren Server</td><td>EU/USA</td></tr>
       <tr><td>Pollinations.ai</td><td>KI-Bilder im Element „Frag die KI“ – nur bei Nutzung</td><td>EU/USA</td></tr>
       <tr><td>Google (YouTube, Favicons)</td><td>Videos und Webseiten-Symbole – nur mit entsprechendem Element</td><td>EU/USA (DPF-zertifiziert)</td></tr>

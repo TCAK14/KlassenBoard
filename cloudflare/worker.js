@@ -282,6 +282,127 @@ const aiChat = endpoint({
   },
 });
 
+// ───────────────────────── KI-Werkzeuge: Tafel-Generator, Element „KI-Text", Element „KI-Frage", Sprachbefehle ─────────────────────────
+// Lief früher über eine Supabase-Funktion mit Groq. Jetzt hier: gleiche Anmeldung und gleiches Kontingent wie der
+// KI-Assistent (jeder Aufruf zählt als eine Frage). Antwort: { text, quota } – bei Tafel/Sprache ist text reines JSON.
+
+const BOARD_PROMPT = `Du planst Unterrichtstafeln für Lehrkräfte an deutschen Schulen.
+Antworte NUR mit JSON in genau dieser Form:
+{ "boardName": "<Thema> – Klasse <Klasse>", "widgets": [ { "type": "<typ>", "config": { } } ] }
+
+Erlaubte Elemente (nur diese):
+- "clock": Uhr — config: {}
+- "timer": Countdown — config: { "minutes": <zahl>, "seconds": 0 }
+- "goal": Stundenziel — config: { "text": "<prägnantes Ziel, höchstens 80 Zeichen>" }
+- "text": Hinweis — config: { "text": "<höchstens 120 Zeichen>" }
+- "phases": Unterrichtsphasen — config: { "phases": [ { "name": "<name>", "minutes": <min> } ] }
+- "checklist": Aufgabenliste — config: { "items": [ { "text": "<aufgabe>", "done": false } ] }
+- "homework": Hausaufgaben — config: { "subject": "<fach>", "items": ["<aufgabe>"] }
+- "names": Namen auslosen — config: {}
+- "noise": Lautstärke — config: {}
+
+Pflicht: clock, goal, phases. Insgesamt 5 bis 7 passende Elemente. Die Minuten der Phasen ergeben zusammen genau die Dauer der Stunde.
+Alle Texte auf Deutsch, inhaltlich passend zum Thema und zur Klassenstufe, für Kinder und Jugendliche geeignet.`;
+
+const VOICE_PROMPT = `Du übersetzt gesprochene Befehle einer Lehrkraft für die Tafel-App Scolavis in JSON. Antworte NUR mit JSON.
+
+Elemente: clock, timer, stopwatch, text, traffic, qr, names, homework, goal, timetable, image, youtube, dice, randomnum, groups, agenda, checklist, phases, status, noise, poll, ai, ask
+
+Aktionen:
+- "add-widget": Element hinzufügen
+- "configure-widget": vorhandenes Element ändern
+- "add-and-configure": hinzufügen und einstellen
+- "new-board": neue Tafel
+- "ai-board": KI-Tafel-Generator öffnen
+
+Form: { "action": "...", "widgetType": "...", "config": {}, "name": "..." }
+
+Beispiele:
+"Öffne Stoppuhr" → { "action": "add-widget", "widgetType": "stopwatch", "config": {} }
+"Timer 5 Minuten" → { "action": "add-widget", "widgetType": "timer", "config": { "minutes": 5, "seconds": 0 } }
+"Öffne Gruppenarbeit mit den Namen Lena, Lisa, Charlotte" → { "action": "add-and-configure", "widgetType": "groups", "config": { "names": "Lena\\nLisa\\nCharlotte", "size": 2 } }
+"Füge Namen ein: Max, Anna, Tom" → { "action": "configure-widget", "widgetType": "names", "config": { "names": "Max\\nAnna\\nTom" } }
+"Neue Tafel" → { "action": "new-board", "name": "Neue Tafel" }
+"Erstelle KI-Board" → { "action": "ai-board" }
+"Würfel hinzufügen" → { "action": "add-widget", "widgetType": "dice", "config": {} }`;
+
+const CONTENT_PROMPTS = {
+  quiz: (t, g) => `Erstelle 5 Multiple-Choice-Fragen zum Thema „${t}“ für Klasse ${g}. Je vier Antworten A–D. Danach eine eigene Zeile „Lösungen:“ und darunter die Lösungen.`,
+  goal: (t, g) => `Formuliere 3 Lernziele zum Thema „${t}“ für Klasse ${g}. Beginne jedes mit „Ich kann …“.`,
+  tasks: (t, g) => `Erstelle 4 Aufgaben zum Thema „${t}“ für Klasse ${g}, nach Schwierigkeit gestuft (★☆☆ bis ★★★). Danach eine eigene Zeile „Lösungen:“ und darunter die Lösungen.`,
+  summary: (t, g) => `Fasse „${t}“ für Klasse ${g} zusammen (höchstens 150 Wörter).`,
+  explain: (t, g) => `Erkläre „${t}“ für Klasse ${g} mit einem Beispiel aus dem Alltag.`,
+};
+
+// Baut aus der Anfrage den Auftrag an die KI. null = ungültige Anfrage
+function generateJob(body) {
+  const s = (v, n) => (typeof v === 'string' || typeof v === 'number' ? String(v).trim().slice(0, n) : '');
+  const plain = 'Antworte als reiner Text ohne Markdown-Zeichen (keine Sternchen zum Hervorheben, keine Rauten).';
+  if (body.type === 'ask') {
+    const q = s(body.question, 1000);
+    return q ? { system: systemInstruction() + '\n' + plain, user: q, max: 600, temp: 0.5 } : null;
+  }
+  if (body.type === 'voice-command') {
+    const t = s(body.transcript, 400);
+    return t ? { system: VOICE_PROMPT, user: t, max: 400, temp: 0.1, json: true } : null;
+  }
+  const topic = s(body.topic, 300), grade = s(body.grade, 30) || '5';
+  if (!topic) return null;
+  if (body.type === 'board-generate') {
+    const duration = Math.max(5, Math.min(240, parseInt(body.duration, 10) || 45));
+    return { system: BOARD_PROMPT, user: `Thema: ${topic}\nKlasse: ${grade}\nDauer: ${duration} Minuten\nArt: ${s(body.lessonType, 60) || 'Unterricht'}`, max: 1400, temp: 0.3, json: true };
+  }
+  const make = Object.hasOwn(CONTENT_PROMPTS, body.type) ? CONTENT_PROMPTS[body.type] : CONTENT_PROMPTS.explain;
+  return { system: systemInstruction() + '\n' + plain, user: make(topic, grade), max: 1200, temp: 0.6 };
+}
+
+const aiGenerate = endpoint({
+  async run({ request, env, body, json }) {
+    const key = env.GEMINI_API_KEY;
+    if (!key) { console.error('GEMINI_API_KEY fehlt'); return json(503, { error: 'unavailable' }); }
+    if (chatLimited(clientIp(request))) return json(429, { error: 'rate' });
+    const job = generateJob(body);
+    if (!job) return json(400, { error: 'invalid' });
+    const q = await kiQuota(request, env, 'frage');
+    if (q.fail) return json(q.fail[0], q.fail[1]);
+    const quota = q.quota;
+
+    const generationConfig = { maxOutputTokens: job.max, temperature: job.temp, thinkingConfig: { thinkingBudget: 0 } };
+    if (job.json) generationConfig.responseMimeType = 'application/json';
+    try {
+      const res = await fetch(GEMINI_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: job.user }] }],
+          systemInstruction: { parts: [{ text: job.system }] },
+          safetySettings: SAFETY, generationConfig,
+        }),
+        signal: AbortSignal.timeout(25000),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        console.error('Gemini-Fehler (Werkzeuge)', res.status, err.error && err.error.message);
+        return res.status === 429 ? json(429, { error: 'busy', quota }) : json(502, { error: 'unavailable', quota });
+      }
+      const data = await res.json();
+      const cand = data.candidates && data.candidates[0];
+      if ((data.promptFeedback && data.promptFeedback.blockReason)
+          || ['SAFETY', 'PROHIBITED_CONTENT', 'BLOCKLIST', 'SPII'].includes(cand && cand.finishReason)) {
+        return json(200, { text: BLOCKED_TEXT, blocked: true, quota });
+      }
+      const text = ((cand && cand.content && cand.content.parts) || [])
+        .filter(p => p && typeof p.text === 'string' && !p.thought).map(p => p.text).join('').trim();
+      if (!text) return json(502, { error: 'unavailable', quota });
+      return json(200, { text, quota });
+    } catch (err) {
+      if (err && (err.name === 'TimeoutError' || err.name === 'AbortError')) return json(504, { error: 'timeout', quota });
+      console.error('ai-generate', err);
+      return json(502, { error: 'unavailable', quota });
+    }
+  },
+});
+
 // ───────────────────────── Bildersuche (Pixabay, ersatzweise Wikimedia Commons) ─────────────────────────
 
 const imageLimited = makeLimiter(20, 400);
@@ -584,7 +705,7 @@ const createCheckout = endpoint({
   },
 });
 
-const API = { 'ai-chat': aiChat, 'image-search': imageSearch, 'ical': ical, 'create-checkout': createCheckout };
+const API = { 'ai-chat': aiChat, 'ai-generate': aiGenerate, 'image-search': imageSearch, 'ical': ical, 'create-checkout': createCheckout };
 
 // ───────────────────────── Seiten ─────────────────────────
 
