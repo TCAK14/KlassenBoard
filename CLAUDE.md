@@ -44,7 +44,8 @@ Classroom-Board-App für Lehrkräfte. Single-File HTML App, Auto-Deploy bei jede
 ```
 index.html                          ← Haupt-App (gesamte Logik + UI)
 landing.html                        ← Landing Page (Pricing, FAQ, Checkout)
-impressum.html / datenschutz.html   ← Rechtsseiten (Impressum hat noch Platzhalter!)
+anleitung.html                      ← Kurzanleitung „Die ersten fünf Minuten" (Menü ⋯, Startseite; druckbar)
+impressum.html / datenschutz.html   ← Rechtsseiten (Impressum ist ausgefüllt)
 cloudflare/worker.js                ← Cloudflare: Kurzadressen + alle Server-Funktionen (/api/ai-chat, image-search, ical, create-checkout)
 wrangler.jsonc, .assetsignore, _headers ← Cloudflare-Einstellungen (siehe „Hosting")
 netlify/functions/create-checkout.js ← dieselben Funktionen für die alte Netlify-Adresse: Stripe
@@ -116,6 +117,13 @@ supabase/mails/                      ← deutsche E-Mail-Texte (Registrierung, P
   Leiste (nur sichtbar, wenn es etwas gibt), Menü ⋯, Strg+Z. `toast(text, dauer, {label, fn})` zeigt einen Knopf in der
   Meldung – Löschen fragt nicht nach, bietet aber 8 s „Rückgängig". Einstellungs-Dialoge legen noch KEINEN Stand ab
 - Ansicht/Bearbeiten wird pro Gerät gemerkt (`kb_edit_mode`)
+
+## Sicherung (Menü ⋯ „Sicherung", `BACKUP`, seit 17.12.2026)
+- Eine Datei für ALLES (alle Klassen, Zeichnungen, Klassenlisten, benutzte Dateien aus IndexedDB), Aufbau wie die Umzugsdatei
+  (`kind:'scolavis-sicherung'`), Einspielen über `UMZUG.apply` (ersetzt, bei Fehler kommt der alte Stand zurück). Nie in der Datei:
+  Handy-Schlüssel und Abgleich-Merker (`BACKUP.SKIP`). Angemeldet gilt das Einspielen als eigene Änderung (`classpuls_dirty_at`)
+- Alte Export-Dateien (`{version:2, boards}`) nimmt „Sicherung einspielen" weiter an (`APP.importAll`)
+- Zeichnungen: `classpuls_drawings` in localStorage; passt das nicht (ca. 5 MB), liegen sie in IndexedDB unter `DRAW.BIG_KEY`
 
 ## Vollbild einzelner Elemente + Zeichnen
 - `toggleWidgetFull(id)` / `exitWidgetFull()`: Element füllt den Bildschirm (Kopf-Knopf im Bearbeiten-Modus, Eck-Knopf
@@ -363,7 +371,7 @@ Zusätzlich die Seite laden und die Konsole auf Fehler prüfen.
 - **Pro-Status:** `isPro()` liest `app_metadata.plan` (nur serverseitig setzbar) — bis ein Stripe-Webhook existiert, manuell im Supabase-Dashboard setzen
 
 ## Offene Aufgaben
-- [ ] Impressum: Platzhalter durch echte Angaben ersetzen (rechtlich nötig vor Live-Payments); AGB fehlen
+- [ ] AGB fehlen (nötig vor Live-Payments). AVV für Schulen: erst, wenn sich die erste Schule meldet (Entscheidung 17.12.2026)
 - [ ] Nach dem Cloudflare-Umzug: Netlify auf Gratis + Auto-Deploy aus (macht der Nutzer). Android-App startet noch auf klassenboard.netlify.app → auf
       `https://scolavis.de/index.html` umstellen (gespeicherte Tafeln liegen pro Adresse getrennt → Umzugsweg nötig);
       erst danach `netlify/`, `netlify.toml`, `package.json` entfernen

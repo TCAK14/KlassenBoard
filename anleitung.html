@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scolavis Kurzanleitung – die ersten fünf Minuten</title>
+<meta name="description" content="In fünf Schritten zur ersten Tafel mit Scolavis: Vorlage wählen, anpassen, zeigen und das Handy als Kamera verbinden.">
+<meta name="theme-color" content="#050136">
+<link rel="icon" type="image/png" href="favicon.png?v=2">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<style>
+@font-face { font-family:'Atkinson Hyperlegible Next'; src:url('fonts/atkinson-hyperlegible-next-latin.woff2') format('woff2'); font-weight:200 800; font-display:swap; }
+:root { --ink:#F4F3FF; --muted:#C3BFEA; --line:rgba(160,150,255,0.2); --grad:linear-gradient(120deg, #C04BFF 0%, #6D4BFF 45%, #22D3F5 100%); }
+* { box-sizing:border-box; }
+body { margin:0; background:radial-gradient(900px 600px at 0% 0%, rgba(109,43,255,0.35), transparent 70%), radial-gradient(900px 700px at 100% 30%, rgba(11,91,255,0.25), transparent 70%), #050136; color:var(--ink); font-family:'Atkinson Hyperlegible Next', 'Segoe UI', Roboto, Arial, sans-serif; font-size:18px; line-height:1.6; }
+a { color:#9FE8FF; }
+.wrap { width:min(1000px, calc(100% - 36px)); margin:0 auto; padding:22px 0 56px; }
+.top { display:flex; align-items:center; gap:11px; margin-bottom:34px; }
+.top img { width:40px; height:40px; border-radius:11px; }
+.top .brand { display:flex; align-items:center; gap:11px; font-size:22px; font-weight:800; color:#fff; text-decoration:none; }
+.btn { display:inline-flex; align-items:center; min-height:48px; padding:0 22px; border-radius:14px; background:var(--grad); color:#fff; font-weight:700; text-decoration:none; }
+.top .btn { margin-left:auto; }
+h1 { font-size:clamp(32px, 5vw, 50px); line-height:1.12; margin:0 0 12px; }
+.lead { color:var(--muted); font-size:20px; max-width:640px; margin:0 0 34px; }
+.step { display:grid; grid-template-columns:52px 1fr 1.05fr; gap:10px 22px; align-items:start; padding:24px; margin-bottom:18px; border-radius:24px; background:rgba(255,255,255,0.05); border:1px solid var(--line); break-inside:avoid; }
+.num { width:48px; height:48px; border-radius:50%; background:var(--grad); display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:800; }
+.step h2 { font-size:24px; line-height:1.25; margin:7px 0 8px; }
+.step p { margin:0 0 10px; color:var(--muted); }
+.step b, .tips b { color:#fff; }
+.step img { width:100%; height:auto; border-radius:14px; border:1px solid var(--line); display:block; }
+.tips { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:18px 0 34px; }
+.tips div { padding:18px 20px; border-radius:18px; background:rgba(255,255,255,0.05); border:1px solid var(--line); color:var(--muted); font-size:16.5px; break-inside:avoid; }
+.tips b { display:block; font-size:18px; margin-bottom:4px; }
+.foot { color:var(--muted); font-size:15px; display:flex; flex-wrap:wrap; gap:8px 20px; margin-top:34px; }
+@media (max-width: 800px) { .step { grid-template-columns:48px 1fr; padding:18px; } .step img { grid-column:1 / -1; } .tips { grid-template-columns:1fr; } }
+@media print { body { background:#fff; color:#000; font-size:12pt; } .step, .tips div { background:none; border-color:#bbb; padding:10px; } .step p, .tips div, .lead, .foot { color:#222; } .step b, .tips b, .top .brand { color:#000; } .num { background:none; border:2px solid #000; color:#000; } .btn { display:none; } a { color:#000; } .step { grid-template-columns:52px 1fr 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="brand" href="/"><img src="icons/scolavis-192.png" alt="">Scolavis</a><a class="btn" href="index.html">Tafel öffnen</a></div>
+  <h1>Die ersten fünf Minuten</h1>
+  <p class="lead">Fünf Schritte von der leeren Seite bis zur fertigen Tafel. Ohne Installation, ohne Konto.</p>
+<section class="step"><div class="num">1</div><div class="tx"><h2>Tafel öffnen</h2><p>Öffne <a href="index.html">scolavis.de</a> auf dem Gerät, das an Smartboard oder Beamer hängt, und tippe auf <b>Tafel öffnen</b>. Du siehst eine Beispiel-Tafel zum Ausprobieren.</p><p>Das Smartboard hat einen zu alten Browser? Dann nimm die <a href="/app">App für Smartboards</a>.</p></div></section>
+<section class="step"><div class="num">2</div><div class="tx"><h2>Vorlage wählen</h2><p>Tippe oben auf das <b>+</b>. Du kannst nach Thema suchen, zum Beispiel „Bewegung“ oder „Quiz“, und eine der 47 Vorlagen antippen.</p><p>Mit kostenlosem Konto kannst du deine Stunde auch einfach beschreiben, und die KI baut die Tafel.</p></div><img src="img/anleitung-vorlagen.webp" alt="Fenster „Neue Tafel“ mit Suchfeld und Vorlagen" width="1280" height="720" loading="lazy"></section>
+<section class="step"><div class="num">3</div><div class="tx"><h2>Anpassen</h2><p>Stell oben auf <b>Bearbeiten</b>. Jetzt kannst du Elemente verschieben, an der Ecke größer ziehen, mit dem Zahnrad einstellen und mit dem × entfernen.</p><p>Neue Elemente stehen unten in der Leiste, alle weiteren unter <b>Mehr</b>. Verklickt? Der Pfeil oben macht es <b>rückgängig</b>.</p></div><img src="img/anleitung-elemente.webp" alt="Menü „Mehr“ mit allen Elementen" width="1280" height="720" loading="lazy"></section>
+<section class="step"><div class="num">4</div><div class="tx"><h2>Zeigen</h2><p>Stell auf <b>Ansicht</b>, dann verrutscht nichts mehr. Das Symbol daneben schaltet auf <b>Vollbild</b>.</p><p>Hast du mehrere Tafeln, blätterst du unten rechts weiter. Mit <b>Zeichnen</b> schreibst du direkt auf die Tafel.</p></div><img src="img/tafel-tagesstart.webp" alt="Fertige Tafel in der Ansicht" width="1280" height="720" loading="lazy"></section>
+<section class="step"><div class="num">5</div><div class="tx"><h2>Handy oder iPad verbinden</h2><p>Tippe unten auf <b>Handy</b> und halte die Kamera deines Geräts auf den Code. Bestätige an der Tafel die Nummer, die dein Gerät anzeigt.</p><p>Danach schickst du Fotos vom Heft an die Tafel, zeigst das Kamerabild live oder steuerst Timer und Ampel vom Platz aus.</p></div><img src="img/anleitung-handy.webp" alt="Fenster mit QR-Code zum Verbinden des Handys" width="1280" height="720" loading="lazy"></section>
+  <h1 style="font-size:32px;margin-top:40px">Gut zu wissen</h1>
+  <div class="tips">
+    <div><b>Namen nur einmal eintippen</b>Im Namensrad oder bei den Gruppen auf „Als Klassenliste merken“ tippen. Neue Elemente übernehmen die Liste.</div>
+    <div><b>Tagesplan von selbst</b>Im Menü ⋯ „Stundenplan verbinden“ wählen und den Kalender-Link aus WebUntis einfügen.</div>
+    <div><b>Auf jedem Gerät dieselben Tafeln</b>Mit einem kostenlosen Konto liegen deine Tafeln in der Cloud. Ohne Konto bleiben sie auf dem Gerät.</div>
+    <div><b>Alles sichern</b>Im Menü ⋯ unter „Sicherung“ packst du alle Klassen, Tafeln und Dateien in eine Datei.</div>
+    <div><b>KI-Assistent</b>Der Knopf „KI“ hilft bei Aufgaben, Erklärungen und Bildern. Bitte keine Namen oder Daten von Kindern eingeben.</div>
+    <div><b>Jede Klasse für sich</b>Oben links legst du Klassen an. Jede hat ihre eigenen Tafeln.</div>
+  </div>
+  <a class="btn" href="index.html">Jetzt ausprobieren</a>
+  <div class="foot"><span>Fragen? <a href="mailto:info@scolavis.de">info@scolavis.de</a></span><a href="/">Startseite</a><a href="impressum.html">Impressum</a><a href="datenschutz.html">Datenschutz</a></div>
+</div>
+</body>
+</html>

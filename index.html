@@ -770,7 +770,7 @@ body { background:var(--board); color:var(--on-board); }
 #toolbar {
   height:var(--toolbar-h); gap:8px; padding:0 14px; border-bottom:none;
   /* dezente Abdunklung, damit die Leiste auf jedem Hintergrund lesbar bleibt */
-  background:linear-gradient(rgba(6,4,40,0.46), rgba(6,4,40,0.2));
+  background:linear-gradient(rgba(6,4,40,0.88), rgba(6,4,40,0.76));
   backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
   color:var(--on-board); transition:transform .25s ease;
 }
@@ -12932,6 +12932,7 @@ function openMoreMenu() {
   const auto = document.body.classList.contains('autohide');
   item('eye', 'Leisten ausblenden', () => setAutoHide(!auto), { note: auto ? 'an' : 'aus' });
   sep();
+  item('template', 'Kurzanleitung', () => window.open('anleitung.html', '_blank', 'noopener'));
   item('files', 'Datenschutz', () => window.open('datenschutz.html', '_blank', 'noopener'));
   item('link', 'Impressum', () => window.open('impressum.html', '_blank', 'noopener'));
   sep();
